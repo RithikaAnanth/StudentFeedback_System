@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instructor Dashboard - Feedback Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .dashboard {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .courses-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .course-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .feedback-list {
+            margin-top: 20px;
+        }
+        .feedback-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+        .rating {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #4CAF50;
+            color: white;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>Instructor Dashboard</h1>
+            <button onclick="logout()">Logout</button>
+        </div>
+        
+        <div id="userInfo"></div>
+        
+        <h2>Your Courses</h2>
+        <div id="coursesList" class="courses-list">
+            <!-- Courses will be loaded here -->
+        </div>
+
+        <div id="feedbackList" class="feedback-list" style="display: none;">
+            <h3>Course Feedback</h3>
+            <div id="feedbackItems">
+                <!-- Feedback items will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get user info from localStorage
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            window.location.href = '/';
+        }
+
+        // Display user info
+        document.getElementById('userInfo').innerHTML = `
+            <p>Welcome, ${user.full_name} (${user.username})</p>
+        `;
+
+        // Load instructor's courses
+        async function loadCourses() {
+            try {
+                const response = await fetch(`/api/instructor-courses/${user.instructor_id}`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch courses');
+                }
+                const courses = await response.json();
+                
+                const coursesList = document.getElementById('coursesList');
+                if (courses.length === 0) {
+                    coursesList.innerHTML = '<p>No courses assigned yet.</p>';
+                    return;
+                }
+                
+                coursesList.innerHTML = courses.map(course => `
+                    <div class="course-card">
+                        <h3>${course.course_name}</h3>
+                        <p>Course Code: ${course.course_code}</p>
+                        <p>Department: ${course.department}</p>
+                        <p>Credits: ${course.credits}</p>
+                        <p>Semester: ${course.semester} ${course.academic_year}</p>
+                        <p>Students Enrolled: ${course.student_count}</p>
+                        <p>Average Rating: ${course.avg_rating ? parseFloat(course.avg_rating).toFixed(1) : 'No ratings yet'}</p>
+                        <button onclick="showFeedback(${course.course_id})">
+                            View Feedback
+                        </button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading courses:', error);
+                document.getElementById('coursesList').innerHTML = `
+                    <p style="color: red;">Error loading courses. Please try again later.</p>
+                    <p>Error details: ${error.message}</p>
+                `;
+            }
+        }
+
+        // Show feedback for a course
+        async function showFeedback(courseId) {
+            try {
+                const response = await fetch(`/api/feedback?courseId=${courseId}`);
+                const feedback = await response.json();
+                
+                const feedbackItems = document.getElementById('feedbackItems');
+                feedbackItems.innerHTML = feedback.map(item => `
+                    <div class="feedback-item">
+                        <div class="rating">${item.rating}/5</div>
+                        <p><strong>Student:</strong> ${item.student_name}</p>
+                        <p><strong>Feedback:</strong> ${item.feedback_text}</p>
+                        <p><strong>Date:</strong> ${new Date(item.submission_date).toLocaleDateString()}</p>
+                    </div>
+                `).join('');
+                
+                document.getElementById('feedbackList').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading feedback:', error);
+                alert('Error loading feedback');
+            }
+        }
+
+        // Logout function
+        function logout() {
+            localStorage.removeItem('user');
+            localStorage.removeItem('userType');
+            window.location.href = '/';
+        }
+
+        // Load courses when page loads
+        loadCourses();
+    </script>
+</body>
+</html> 

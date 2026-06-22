@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Feedback Management System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="dashboard">
+        <div class="sidebar">
+            <h2>Student Dashboard</h2>
+            <ul class="nav-links">
+                <li><a href="#" class="active">My Courses</a></li>
+                <li><a href="#">Submit Feedback</a></li>
+                <li><a href="#">My Feedback</a></li>
+                <li><a href="index.html">Logout</a></li>
+            </ul>
+        </div>
+        <div class="main-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>My Courses</h3>
+                </div>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Course Name</th>
+                            <th>Instructor</th>
+                            <th>Semester</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>CS101</td>
+                            <td>Introduction to Programming</td>
+                            <td>Prof. White</td>
+                            <td>Spring 2024</td>
+                            <td>
+                                <button class="btn btn-primary">Submit Feedback</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>CS201</td>
+                            <td>Data Structures</td>
+                            <td>Prof. White</td>
+                            <td>Spring 2024</td>
+                            <td>
+                                <button class="btn btn-primary">Submit Feedback</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Submit Feedback</h3>
+                </div>
+                <form class="form-container">
+                    <div class="form-group">
+                        <label for="courseSelect">Select Course</label>
+                        <select id="courseSelect" class="form-control" required>
+                            <option value="">Select Course</option>
+                            <option value="1">CS101 - Introduction to Programming</option>
+                            <option value="2">CS201 - Data Structures</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Rating</label>
+                        <div class="rating-stars">
+                            <input type="radio" id="star5" name="rating" value="5">
+                            <label for="star5">★</label>
+                            <input type="radio" id="star4" name="rating" value="4">
+                            <label for="star4">★</label>
+                            <input type="radio" id="star3" name="rating" value="3">
+                            <label for="star3">★</label>
+                            <input type="radio" id="star2" name="rating" value="2">
+                            <label for="star2">★</label>
+                            <input type="radio" id="star1" name="rating" value="1">
+                            <label for="star1">★</label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="feedbackText">Feedback</label>
+                        <textarea id="feedbackText" rows="4" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html> 

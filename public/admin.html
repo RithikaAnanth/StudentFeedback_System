@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Feedback Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .dashboard {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            margin-right: 5px;
+            border-radius: 5px 5px 0 0;
+        }
+        .tab.active {
+            background: #4CAF50;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .list-container {
+            margin-top: 20px;
+        }
+        .list-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>Admin Dashboard</h1>
+            <button onclick="logout()">Logout</button>
+        </div>
+        
+        <div id="userInfo"></div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('courses')">Courses</div>
+            <div class="tab" onclick="showTab('instructors')">Instructors</div>
+            <div class="tab" onclick="showTab('students')">Students</div>
+        </div>
+
+        <!-- Courses Tab -->
+        <div id="courses" class="tab-content active">
+            <h2>Manage Courses</h2>
+            <form id="courseForm" onsubmit="addCourse(event)">
+                <div class="form-group">
+                    <label for="courseCode">Course Code</label>
+                    <input type="text" id="courseCode" required>
+                </div>
+                <div class="form-group">
+                    <label for="courseName">Course Name</label>
+                    <input type="text" id="courseName" required>
+                </div>
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input type="text" id="department" required>
+                </div>
+                <div class="form-group">
+                    <label for="credits">Credits</label>
+                    <input type="number" id="credits" required>
+                </div>
+                <button type="submit">Add Course</button>
+            </form>
+            <div id="coursesList" class="list-container">
+                <!-- Courses will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Instructors Tab -->
+        <div id="instructors" class="tab-content">
+            <h2>Manage Instructors</h2>
+            <form id="instructorForm" onsubmit="addInstructor(event)">
+                <div class="form-group">
+                    <label for="instructorName">Full Name</label>
+                    <input type="text" id="instructorName" required>
+                </div>
+                <div class="form-group">
+                    <label for="instructorUsername">Username</label>
+                    <input type="text" id="instructorUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="instructorPassword">Password</label>
+                    <input type="password" id="instructorPassword" required>
+                </div>
+                <div class="form-group">
+                    <label for="instructorEmail">Email</label>
+                    <input type="email" id="instructorEmail" required>
+                </div>
+                <button type="submit">Add Instructor</button>
+            </form>
+            <div id="instructorsList" class="list-container">
+                <!-- Instructors will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Students Tab -->
+        <div id="students" class="tab-content">
+            <h2>Manage Students</h2>
+            <form id="studentForm" onsubmit="addStudent(event)">
+                <div class="form-group">
+                    <label for="studentName">Full Name</label>
+                    <input type="text" id="studentName" required>
+                </div>
+                <div class="form-group">
+                    <label for="studentUsername">Username</label>
+                    <input type="text" id="studentUsername" required>
+                </div>
+                <div class="form-group">
+                    <label for="studentPassword">Password</label>
+                    <input type="password" id="studentPassword" required>
+                </div>
+                <div class="form-group">
+                    <label for="studentEmail">Email</label>
+                    <input type="email" id="studentEmail" required>
+                </div>
+                <button type="submit">Add Student</button>
+            </form>
+            <div id="studentsList" class="list-container">
+                <!-- Students will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get user info from localStorage
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            window.location.href = '/';
+        }
+
+        // Display user info
+        document.getElementById('userInfo').innerHTML = `
+            <p>Welcome, ${user.username}</p>
+        `;
+
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+            document.querySelector(`.tab[onclick="showTab('${tabName}')"]`).classList.add('active');
+        }
+
+        // Load courses
+        async function loadCourses() {
+            try {
+                const response = await fetch('/api/courses');
+                const courses = await response.json();
+                const coursesList = document.getElementById('coursesList');
+                coursesList.innerHTML = courses.map(course => `
+                    <div class="list-item">
+                        <h3>${course.course_name}</h3>
+                        <p>Code: ${course.course_code}</p>
+                        <p>Department: ${course.department}</p>
+                        <p>Credits: ${course.credits}</p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading courses:', error);
+            }
+        }
+
+        // Add course
+        async function addCourse(event) {
+            event.preventDefault();
+            const courseData = {
+                courseCode: document.getElementById('courseCode').value,
+                courseName: document.getElementById('courseName').value,
+                department: document.getElementById('department').value,
+                credits: document.getElementById('credits').value
+            };
+
+            try {
+                const response = await fetch('/api/courses', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(courseData)
+                });
+
+                if (response.ok) {
+                    document.getElementById('courseForm').reset();
+                    loadCourses();
+                }
+            } catch (error) {
+                console.error('Error adding course:', error);
+            }
+        }
+
+        // Load instructors
+        async function loadInstructors() {
+            try {
+                const response = await fetch('/api/instructors');
+                const instructors = await response.json();
+                const instructorsList = document.getElementById('instructorsList');
+                instructorsList.innerHTML = instructors.map(instructor => `
+                    <div class="list-item">
+                        <h3>${instructor.full_name}</h3>
+                        <p>Username: ${instructor.username}</p>
+                        <p>Email: ${instructor.email}</p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading instructors:', error);
+            }
+        }
+
+        // Add instructor
+        async function addInstructor(event) {
+            event.preventDefault();
+            const instructorData = {
+                fullName: document.getElementById('instructorName').value,
+                username: document.getElementById('instructorUsername').value,
+                password: document.getElementById('instructorPassword').value,
+                email: document.getElementById('instructorEmail').value
+            };
+
+            try {
+                const response = await fetch('/api/instructors', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(instructorData)
+                });
+
+                if (response.ok) {
+                    document.getElementById('instructorForm').reset();
+                    loadInstructors();
+                }
+            } catch (error) {
+                console.error('Error adding instructor:', error);
+            }
+        }
+
+        // Load students
+        async function loadStudents() {
+            try {
+                const response = await fetch('/api/students');
+                const students = await response.json();
+                const studentsList = document.getElementById('studentsList');
+                studentsList.innerHTML = students.map(student => `
+                    <div class="list-item">
+                        <h3>${student.full_name}</h3>
+                        <p>Username: ${student.username}</p>
+                        <p>Email: ${student.email}</p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading students:', error);
+            }
+        }
+
+        // Add student
+        async function addStudent(event) {
+            event.preventDefault();
+            const studentData = {
+                fullName: document.getElementById('studentName').value,
+                username: document.getElementById('studentUsername').value,
+                password: document.getElementById('studentPassword').value,
+                email: document.getElementById('studentEmail').value
+            };
+
+            try {
+                const response = await fetch('/api/students', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(studentData)
+                });
+
+                if (response.ok) {
+                    document.getElementById('studentForm').reset();
+                    loadStudents();
+                }
+            } catch (error) {
+                console.error('Error adding student:', error);
+            }
+        }
+
+        // Logout function
+        function logout() {
+            localStorage.removeItem('user');
+            localStorage.removeItem('userType');
+            window.location.href = '/';
+        }
+
+        // Load initial data
+        loadCourses();
+        loadInstructors();
+        loadStudents();
+    </script>
+</body>
+</html> 

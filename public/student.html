@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Feedback Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .dashboard {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .courses-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        .course-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .feedback-form {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        .rating {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .rating input[type="radio"] {
+            display: none;
+        }
+        .rating label {
+            cursor: pointer;
+            padding: 5px 10px;
+            background: #f0f0f0;
+            border-radius: 4px;
+        }
+        .rating input[type="radio"]:checked + label {
+            background: #4CAF50;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <h1>Student Dashboard</h1>
+            <button onclick="logout()">Logout</button>
+        </div>
+        
+        <div id="userInfo"></div>
+        
+        <h2>Your Courses</h2>
+        <div id="coursesList" class="courses-list">
+            <!-- Courses will be loaded here -->
+        </div>
+
+        <div id="feedbackForm" class="feedback-form" style="display: none;">
+            <h3>Submit Feedback</h3>
+            <form id="submitFeedbackForm">
+                <div class="form-group">
+                    <label>Course:</label>
+                    <span id="selectedCourse"></span>
+                </div>
+                <div class="form-group">
+                    <label>Instructor:</label>
+                    <span id="selectedInstructor"></span>
+                </div>
+                <div class="form-group">
+                    <label>Rating:</label>
+                    <div class="rating">
+                        <input type="radio" id="rating1" name="rating" value="1">
+                        <label for="rating1">1</label>
+                        <input type="radio" id="rating2" name="rating" value="2">
+                        <label for="rating2">2</label>
+                        <input type="radio" id="rating3" name="rating" value="3">
+                        <label for="rating3">3</label>
+                        <input type="radio" id="rating4" name="rating" value="4">
+                        <label for="rating4">4</label>
+                        <input type="radio" id="rating5" name="rating" value="5">
+                        <label for="rating5">5</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="feedbackText">Feedback:</label>
+                    <textarea id="feedbackText" rows="4" required></textarea>
+                </div>
+                <button type="submit">Submit Feedback</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Get user info from localStorage
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) {
+            window.location.href = '/';
+        }
+
+        // Display user info
+        document.getElementById('userInfo').innerHTML = `
+            <p>Welcome, ${user.full_name} (${user.username})</p>
+        `;
+
+        // Load student's courses
+        async function loadCourses() {
+            try {
+                const response = await fetch(`/api/student-courses/${user.student_id}`);
+                const courses = await response.json();
+                
+                const coursesList = document.getElementById('coursesList');
+                coursesList.innerHTML = courses.map(course => `
+                    <div class="course-card">
+                        <h3>${course.course_name}</h3>
+                        <p>Course Code: ${course.course_code}</p>
+                        <p>Instructor: ${course.instructor_name}</p>
+                        <p>Semester: ${course.semester} ${course.academic_year}</p>
+                        <button onclick="showFeedbackForm(${course.course_id}, '${course.course_name}', '${course.instructor_name}')">
+                            Submit Feedback
+                        </button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading courses:', error);
+                alert('Error loading courses');
+            }
+        }
+
+        // Show feedback form
+        function showFeedbackForm(courseId, courseName, instructorName) {
+            document.getElementById('selectedCourse').textContent = courseName;
+            document.getElementById('selectedInstructor').textContent = instructorName;
+            document.getElementById('feedbackForm').style.display = 'block';
+            // Store courseId for form submission
+            document.getElementById('feedbackForm').dataset.courseId = courseId;
+        }
+
+        // Handle feedback submission
+        document.getElementById('submitFeedbackForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const courseId = document.getElementById('feedbackForm').dataset.courseId;
+            const rating = document.querySelector('input[name="rating"]:checked').value;
+            const feedbackText = document.getElementById('feedbackText').value;
+
+            try {
+                const response = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        studentId: user.student_id,
+                        instructorCourseId: courseId,
+                        rating: parseInt(rating),
+                        feedbackText
+                    })
+                });
+
+                if (response.ok) {
+                    alert('Feedback submitted successfully');
+                    document.getElementById('feedbackForm').style.display = 'none';
+                    document.getElementById('submitFeedbackForm').reset();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Error submitting feedback');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error submitting feedback');
+            }
+        });
+
+        // Logout function
+        function logout() {
+            localStorage.removeItem('user');
+            localStorage.removeItem('userType');
+            window.location.href = '/';
+        }
+
+        // Load courses when page loads
+        loadCourses();
+    </script>
+</body>
+</html> 
