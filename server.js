@@ -11,22 +11,6 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(express.static('public'));
 
-// Database connection
-const db = mysql.createConnection({
-    host: 'localhost',
-    user: 'root',      // Change to your MySQL username
-    password: 'Vrrddhirithika246',      // Change to your MySQL password
-    database: 'feedback_management_system'
-});
-
-db.connect((err) => {
-    if (err) {
-        console.error('Error connecting to the database:', err);
-        return;
-    }
-    console.log('Connected to MySQL database');
-});
-
 // Authentication routes
 app.post('/api/login', (req, res) => {
     const { userType, username, password } = req.body;
